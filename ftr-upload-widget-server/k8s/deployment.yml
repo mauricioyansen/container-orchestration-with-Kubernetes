@@ -1,0 +1,88 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: widget-server-deployment
+  namespace: widget
+
+spec:
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1
+      maxSurge: 2
+  selector:
+    matchLabels:
+      app: widget-server
+  template:
+    metadata:
+      labels:
+        app: widget-server
+    spec:
+      containers:
+        - name: widget-server
+          image: mauricioyansen/widget-server:v2
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 3333
+          startupProbe:
+            httpGet:
+              path: /health
+              port: 3333
+            failureThreshold: 3
+            successThreshold: 1
+            timeoutSeconds: 1
+            periodSeconds: 15
+            initialDelaySeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 3333
+            failureThreshold: 3
+            successThreshold: 1
+            timeoutSeconds: 1
+            periodSeconds: 15
+            initialDelaySeconds: 15
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 3333
+            failureThreshold: 2
+            successThreshold: 1
+            timeoutSeconds: 1
+            periodSeconds: 15
+            initialDelaySeconds: 15
+          envFrom:
+            - configMapRef:
+                name: widget-server-cm
+            - secretRef:
+                name: widget-server-secret
+          env:
+            # - name: CLOUDFLARE_BUCKET
+            #   valueFrom:
+            #     configMapKeyRef:
+            #       name: widget-server-cm
+            #       key: CLOUDFLARE_BUCKET
+            # - name: CLOUDFLARE_PUBLIC_URL
+            #   valueFrom:
+            #     configMapKeyRef:
+            #       name: widget-server-cm
+            #       key: CLOUDFLARE_PUBLIC_URL
+
+            # - name: CLOUDFLARE_ACCOUNT_ID
+            #   value: "#"
+            # - name: CLOUDFLARE_ACCESS_KEY_ID
+            #   value: "#"
+            # - name: CLOUDFLARE_SECRET_ACCESS_KEY
+            #   value: "#"
+            # - name: CLOUDFLARE_BUCKET
+            #   value: "#"
+            # - name: CLOUDFLARE_PUBLIC_URL
+            #   value: "http://localhost"
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "200m"
+              memory: "256Mi"
